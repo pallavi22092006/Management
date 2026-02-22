@@ -1,0 +1,3042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SmartMeet Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+
+<style>
+:root {
+    --sidebar-width: 260px;
+    --sidebar-collapsed: 80px;
+
+    --primary-color: #1e3a8a;
+    --secondary-color: #3b82f6;
+    --bg: #f0f4f8;
+    --card: #ffffff;
+    --text: #33363c;
+    --text-light: #ffffff;
+    --footer: #e5e7eb;
+
+    --scheduled: #9babe1;
+    --approved: #50c47b;
+    --rejected: #d85656;
+    --rescheduled: #4c85d9;
+    --reports: #df8d2f;
+    --delete: #dc2626;
+}
+
+body.dark {
+    --bg: #121212;
+    --card: #1f1f1f;
+    --text: #f0f0f0;
+    --text-light: #ffffff;
+    --footer: #1a1a1a;
+
+    --scheduled: #bccae8;
+    --approved: #66e795;
+    --rejected: #d56f6f;
+    --rescheduled: #cf6d21;
+    --reports: #fbbf24;
+    --delete: #ef4444;
+}
+
+* { 
+    margin: 0; 
+    padding: 0; 
+    box-sizing: border-box; 
+    font-family: 'Segoe UI', sans-serif; 
+}
+body { 
+    background: var(--bg); 
+    color: var(--text); 
+    transition: 0.3s; 
+}
+a { 
+    text-decoration: none; 
+    color: var(--primary-color); 
+}
+table { 
+    border-collapse: collapse; 
+    width: 100%; 
+    transition: 0.3s; 
+    min-width: 1200px; /* Minimum table width to ensure horizontal scroll */
+}
+th, td { 
+    padding: 10px; 
+    text-align: left; 
+    transition: 0.3s; 
+    white-space: nowrap; /* Prevent text wrapping */
+}
+th { 
+    background-color: #1e3a8a; 
+    color: #fff; 
+    position: sticky;
+    top: 0;
+}
+body.dark th { 
+    background-color: #343bd3; 
+    color: #fff; 
+}
+tr:nth-child(even) { 
+    background-color: #e0f2fe; 
+}
+tr:nth-child(odd) { 
+    background-color: #bae6fd; 
+}
+tr:hover { 
+    background-color: #a9c8ed; 
+    color: white; 
+}
+body.dark tr:nth-child(even) { 
+    background-color: #2a2a2a; 
+}
+body.dark tr:nth-child(odd) {
+    background-color: #1f1f1f; 
+}
+body.dark tr:hover { 
+    background-color: #374151; 
+    color: #fff; 
+}
+
+input[type=checkbox] { 
+    display: none; 
+}
+
+.sidebar {
+    position: fixed; 
+    top: 0; left: 0; 
+    height: 100vh;
+    width: var(--sidebar-width); 
+    background: var(--primary-color);
+    padding: 25px 15px; 
+    border-radius: 0 20px 20px 0; 
+    transition: 0.3s;
+    z-index: 1000; /* Ensure sidebar is above content */
+    overflow-y: auto; /* Allow vertical scrolling if needed */
+}
+#toggle:checked ~ .sidebar { 
+    width: var(--sidebar-collapsed); 
+}
+
+.logo { 
+    display: flex; 
+    align-items: center; 
+    gap: 12px; 
+    color: white; 
+    font-size: 22px; 
+    font-weight: bold; 
+    margin-bottom: 40px; 
+}
+.logo i { 
+    font-size: 32px; 
+}
+#toggle:checked ~ .sidebar .logo span,
+#toggle:checked ~ .sidebar .menu .text { 
+    display: none; 
+}
+
+.menu a {
+    display: flex; 
+    align-items: center; 
+    padding: 14px; 
+    margin-bottom: 12px;
+    border-radius: 12px; 
+    color: white; 
+    transition: 0.3s; 
+    position: relative; 
+    cursor: pointer;
+    white-space: nowrap; /* Prevent menu text from wrapping */
+}
+.menu a:hover { 
+    background: rgba(255,255,255,0.25); 
+    transform: translateX(5px); 
+}
+.menu .icon { 
+    font-size: 22px; 
+    width: 40px; 
+    text-align: center; 
+    flex-shrink: 0; /* Prevent icon from shrinking */
+}
+.menu .text { 
+    margin-left: 12px; 
+    font-size: 16px; 
+    flex-shrink: 0; /* Prevent text from shrinking */
+}
+
+.menu a.scheduled .icon { 
+    color: var(--scheduled);
+}
+.menu a.approved .icon { 
+    color: var(--approved); 
+}
+.menu a.rejected .icon { 
+    color: var(--rejected); 
+}
+.menu a.rescheduled .icon { 
+    color: var(--rescheduled);
+}
+.menu a.reports .icon { 
+    color: var(--reports); 
+}
+.menu a.dashboard .icon { 
+    color: #fff; 
+}
+
+/* Active menu item style */
+.menu a.active {
+    background: rgba(255,255,255,0.25); 
+}
+
+/* SIMPLE TOOLTIP FIX - Position it outside the sidebar completely */
+#toggle:checked ~ .sidebar .menu a:hover::before {
+    content: attr(data-text); 
+    position: absolute; 
+    left: calc(100% + 15px); /* Position to the right of the sidebar */
+    top: 50%;
+    transform: translateY(-50%); 
+    background: var(--card); 
+    color: var(--text);
+    padding: 10px 15px; 
+    border-radius: 8px; 
+    white-space: nowrap;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.3); 
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 9999; /* Very high z-index to ensure it's on top of everything */
+    min-width: 150px;
+    text-align: center;
+    border: 1px solid rgba(0,0,0,0.1);
+    pointer-events: none;
+    animation: fadeInTooltip 0.2s ease-out;
+}
+
+/* Tooltip arrow */
+#toggle:checked ~ .sidebar .menu a:hover::after {
+    content: '';
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    border-width: 8px;
+    border-style: solid;
+    border-color: transparent transparent transparent var(--card);
+    z-index: 9998;
+    pointer-events: none;
+}
+
+@keyframes fadeInTooltip {
+    from {
+        opacity: 0;
+        transform: translateY(-50%) translateX(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(-50%) translateX(0);
+    }
+}
+
+.main { 
+    margin-left: var(--sidebar-width); 
+    transition: 0.3s; 
+    display: flex; 
+    flex-direction: column; 
+    min-height: 100vh; 
+    position: relative;
+}
+#toggle:checked ~ .main { 
+    margin-left: var(--sidebar-collapsed); 
+}
+.content { 
+    flex: 1; 
+    padding: 20px; 
+    overflow-x: auto; /* Enable horizontal scrolling for content */
+    position: relative;
+}
+
+.header {
+    height: 70px; 
+    background: var(--primary-color); 
+    color: white;
+    display: flex; 
+    align-items: center; 
+    justify-content: space-between;
+    padding: 0 15px; 
+    box-shadow: 0 2px 12px rgba(0,0,0,0.1); 
+    border-radius: 0 0 15px 15px;
+    position: sticky;
+    top: 0;
+    z-index: 999; /* Ensure header is below sidebar */
+}
+.header-left { 
+    display: flex; 
+    align-items: center; 
+    gap: 15px; 
+}
+.menu-btn { 
+    font-size: 26px; 
+    cursor: pointer; 
+}
+.header-title { 
+    font-size: 22px; 
+    font-weight: 600; 
+    flex: 1; 
+    text-align: center; 
+}
+
+/* TOOLS BAR - NEW SECTION FOR SEARCH AND FILTERS */
+.tools-bar {
+    background: var(--card);
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+    border-radius: 10px;
+    position: sticky;
+    top: 70px; /* Below header */
+    z-index: 998; /* Below header */
+}
+
+/* SEARCH BAR */
+.search-box{
+    background: var(--bg);
+    padding: 8px 16px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 300px;
+    flex-shrink: 0; /* Prevent search box from shrinking */
+}
+.search-box input, .search-box select{
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--text);
+    font-size: 14px;
+}
+.search-box input {
+    flex: 1;
+    min-width: 200px;
+}
+.search-box select {
+    cursor: pointer;
+}
+
+/* Bulk Delete Button */
+.bulk-delete-btn {
+    background: var(--delete);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.bulk-delete-btn:hover {
+    background: #b91c1c;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+}
+
+.bulk-delete-btn:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.profile { 
+    position: relative; 
+    display: flex; 
+    align-items: center; 
+    gap: 12px; 
+    cursor: pointer; 
+}
+.dark-btn { 
+    background: var(--primary-color); 
+    border: none; 
+    padding: 8px; 
+    border-radius: 10px; 
+    cursor: pointer; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    margin-right: 10px; 
+    color: white;
+}
+.profile img { 
+    width: 42px; 
+    height: 42px; 
+    border-radius: 50%; 
+    border: 2px solid white; 
+}
+
+.profile-menu {
+    position: absolute; 
+    top: 60px; 
+    right: 0; 
+    background: var(--card); 
+    border-radius: 10px;
+    width: 160px; 
+    display: none; 
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    z-index: 1001;
+}
+.profile-menu a { 
+    display: flex; 
+    gap: 10px; 
+    padding: 12px; 
+    color: var(--text); 
+}
+.profile-menu a:hover { 
+    background: #e5e7eb; 
+}
+body.dark .profile-menu a:hover { 
+    background: #333; 
+}
+
+.footer { 
+    background: var(--footer); 
+    text-align: center; 
+    padding: 15px; 
+    font-size: 14px; 
+}
+
+.status-btn { 
+    margin: 2px; 
+    padding: 5px 10px; 
+    border: none; 
+    border-radius: 6px; 
+    cursor: pointer; 
+    color: white; 
+    font-size: 13px; 
+    transition: 0.3s; 
+    white-space: nowrap; /* Prevent button text from wrapping */
+}
+.status-btn.accept { 
+    background: var(--approved); 
+}
+.status-btn.reject { 
+    background: var(--rejected); 
+}
+.status-btn.reschedule { 
+    background: var(--rescheduled); 
+}
+.status-btn.delete { 
+    background: var(--delete); 
+}
+
+/* Delete button styles */
+.delete-btn {
+    background: var(--delete);
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: 0.3s;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.delete-btn:hover {
+    background: #b91c1c;
+    transform: scale(1.05);
+}
+
+/* Simple Pagination */
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    margin: 30px 0;
+    padding: 15px;
+}
+
+.page-btn {
+    padding: 10px 25px;
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    min-width: 100px;
+    text-align: center;
+}
+
+.page-btn:hover:not(.disabled) {
+    background-color: #1e40af;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(30, 58, 138, 0.3);
+}
+
+.page-btn.disabled {
+    background-color: #94a3b8;
+    color: #e2e8f0;
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.page-info {
+    font-size: 16px;
+    color: var(--text);
+    font-weight: 500;
+    padding: 0 10px;
+    white-space: nowrap;
+}
+
+/* Table container for horizontal scrolling */
+.table-container {
+    overflow-x: auto;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    margin-top: 10px;
+}
+
+/* Document link styles */
+.document-link {
+    color: var(--primary-color);
+    text-decoration: underline;
+    cursor: pointer;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 4px;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.document-link:hover {
+    background-color: rgba(30, 58, 138, 0.1);
+    text-decoration: none;
+}
+
+.document-link i {
+    font-size: 12px;
+}
+
+/* Modal styles - Reschedule */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 10000;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content {
+    background: var(--card);
+    padding: 30px;
+    border-radius: 15px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    animation: modalFadeIn 0.3s ease-out;
+}
+
+@keyframes modalFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal-header {
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.modal-header h3 {
+    color: var(--text);
+    font-size: 22px;
+    margin-bottom: 5px;
+}
+
+.modal-header p {
+    color: var(--text);
+    opacity: 0.7;
+    font-size: 14px;
+}
+
+.modal-body {
+    margin-bottom: 25px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--text);
+    font-weight: 500;
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    transition: 0.3s;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1);
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 15px;
+}
+
+.btn {
+    padding: 10px 25px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: 0.3s;
+}
+
+.btn-primary {
+    background: var(--primary-color);
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #1e40af;
+}
+
+.btn-secondary {
+    background: #94a3b8;
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: #64748b;
+}
+
+/* Confirmation Modal Styles */
+.confirmation-modal .modal-header {
+    text-align: center;
+    padding: 20px 0;
+}
+
+.confirmation-modal .modal-icon {
+    font-size: 60px;
+    margin-bottom: 20px;
+}
+
+.confirmation-modal .accept-icon {
+    color: var(--approved);
+}
+
+.confirmation-modal .reject-icon {
+    color: var(--rejected);
+}
+
+.confirmation-modal .delete-icon {
+    color: var(--delete);
+}
+
+.confirmation-modal .modal-body {
+    text-align: center;
+    padding: 0 20px 20px;
+}
+
+.confirmation-modal .visitor-name {
+    color: var(--primary-color);
+    font-weight: 600;
+    font-size: 18px;
+    margin: 10px 0;
+}
+
+.confirmation-modal .modal-footer {
+    justify-content: center;
+    padding-top: 20px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.confirmation-modal .btn-confirm {
+    padding: 12px 30px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.confirmation-modal .btn-confirm-accept {
+    background: var(--approved);
+}
+
+.confirmation-modal .btn-confirm-accept:hover {
+    background: #3bb369;
+}
+
+.confirmation-modal .btn-confirm-reject {
+    background: var(--rejected);
+}
+
+.confirmation-modal .btn-confirm-reject:hover {
+    background: #c53030;
+}
+
+.confirmation-modal .btn-confirm-delete {
+    background: var(--delete);
+}
+
+.confirmation-modal .btn-confirm-delete:hover {
+    background: #b91c1c;
+}
+
+.confirmation-modal .btn-cancel {
+    background: #94a3b8;
+    color: white;
+}
+
+.confirmation-modal .btn-cancel:hover {
+    background: #64748b;
+}
+
+/* Bulk Delete Confirmation Modal */
+.bulk-delete-modal .modal-body {
+    text-align: center;
+    padding: 20px;
+}
+
+.bulk-delete-modal .warning-text {
+    color: var(--delete);
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin: 15px 0;
+}
+
+.bulk-delete-modal .count-text {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 10px 0;
+}
+
+/* DASHBOARD HOME PAGE STYLES */
+.dashboard-container {
+    padding: 20px;
+}
+
+.welcome-section {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    padding: 40px;
+    border-radius: 20px;
+    margin-bottom: 40px;
+    box-shadow: 0 10px 30px rgba(30, 58, 138, 0.3);
+    position: relative;
+    overflow: hidden;
+}
+
+.welcome-section::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+    background-size: 30px 30px;
+    opacity: 0.3;
+    animation: float 20s linear infinite;
+}
+
+@keyframes float {
+    0% {
+        transform: translate(0, 0) rotate(0deg);
+    }
+    100% {
+        transform: translate(-30px, -30px) rotate(360deg);
+    }
+}
+
+.welcome-content {
+    position: relative;
+    z-index: 1;
+}
+
+.welcome-content h1 {
+    font-size: 2.8rem;
+    margin-bottom: 10px;
+    font-weight: 700;
+}
+
+.welcome-content .username {
+    color: #ffd700;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+}
+
+.welcome-content p {
+    font-size: 1.2rem;
+    opacity: 0.9;
+    max-width: 600px;
+}
+
+.date-time {
+    position: absolute;
+    top: 30px;
+    right: 40px;
+    background: rgba(255,255,255,0.2);
+    padding: 15px 25px;
+    border-radius: 15px;
+    backdrop-filter: blur(10px);
+    text-align: center;
+}
+
+.date-time .date {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.date-time .time {
+    font-size: 2.5rem;
+    font-weight: 700;
+    font-family: 'Courier New', monospace;
+}
+
+/* Stats Cards */
+.stats-section {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 25px;
+    margin-bottom: 40px;
+}
+
+.stat-card {
+    background: var(--card);
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+    text-align: center;
+    border-top: 5px solid;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.1) 50%, transparent 70%);
+    animation: shimmer 3s infinite;
+}
+
+@keyframes shimmer {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+.stat-card.scheduled {
+    border-color: var(--scheduled);
+}
+
+.stat-card.approved {
+    border-color: var(--approved);
+}
+
+.stat-card.rejected {
+    border-color: var(--rejected);
+}
+
+.stat-card.rescheduled {
+    border-color: var(--rescheduled);
+}
+
+.stat-icon {
+    font-size: 3rem;
+    margin-bottom: 20px;
+}
+
+.stat-card.scheduled .stat-icon {
+    color: var(--scheduled);
+}
+
+.stat-card.approved .stat-icon {
+    color: var(--approved);
+}
+
+.stat-card.rejected .stat-icon {
+    color: var(--rejected);
+}
+
+.stat-card.rescheduled .stat-icon {
+    color: var(--rescheduled);
+}
+
+.stat-number {
+    font-size: 3.5rem;
+    font-weight: 700;
+    margin: 10px 0;
+    line-height: 1;
+}
+
+.stat-card.scheduled .stat-number {
+    color: var(--scheduled);
+}
+
+.stat-card.approved .stat-number {
+    color: var(--approved);
+}
+
+.stat-card.rejected .stat-number {
+    color: var(--rejected);
+}
+
+.stat-card.rescheduled .stat-number {
+    color: var(--rescheduled);
+}
+
+.stat-label {
+    font-size: 1.1rem;
+    color: var(--text);
+    opacity: 0.8;
+    font-weight: 500;
+}
+
+/* Quick Actions */
+.quick-actions {
+    background: var(--card);
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    margin-bottom: 40px;
+}
+
+.quick-actions h2 {
+    font-size: 1.8rem;
+    margin-bottom: 30px;
+    color: var(--text);
+    text-align: center;
+}
+
+.action-buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+.action-btn {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    padding: 25px 20px;
+    border-radius: 15px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: none;
+    font-size: 1rem;
+    font-weight: 500;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+}
+
+.action-btn:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(30, 58, 138, 0.3);
+}
+
+.action-btn i {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+}
+
+/* Recent Activity */
+.recent-activity {
+    background: var(--card);
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+}
+
+.recent-activity h2 {
+    font-size: 1.8rem;
+    margin-bottom: 30px;
+    color: var(--text);
+}
+
+.activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.activity-item {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px;
+    background: var(--bg);
+    border-radius: 15px;
+    transition: all 0.3s ease;
+}
+
+.activity-item:hover {
+    background: rgba(30, 58, 138, 0.1);
+    transform: translateX(10px);
+}
+
+.activity-icon {
+    width: 60px;
+    height: 60px;
+    background: var(--primary-color);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: white;
+}
+
+.activity-content {
+    flex: 1;
+}
+
+.activity-title {
+    font-weight: 600;
+    margin-bottom: 5px;
+    color: var(--text);
+}
+
+.activity-time {
+    font-size: 0.9rem;
+    color: var(--text);
+    opacity: 0.7;
+}
+
+/* Reports Page Styles */
+.reports-container {
+    padding: 20px;
+}
+
+.reports-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 25px;
+    margin-bottom: 40px;
+}
+
+.report-card {
+    background: var(--card);
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    text-align: center;
+}
+
+.report-card h3 {
+    font-size: 1.5rem;
+    margin-bottom: 20px;
+    color: var(--text);
+}
+
+.chart-container {
+    width: 100%;
+    height: 200px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 20px;
+    margin: 30px 0;
+}
+
+.chart-bar {
+    width: 40px;
+    background: linear-gradient(to top, var(--primary-color), var(--secondary-color));
+    border-radius: 10px 10px 0 0;
+    position: relative;
+}
+
+.chart-bar-label {
+    position: absolute;
+    bottom: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.9rem;
+    color: var(--text);
+}
+
+.report-summary {
+    font-size: 1.1rem;
+    color: var(--text);
+    margin-top: 20px;
+}
+
+/* Responsive design for smaller screens */
+@media (max-width: 1200px) {
+    .tools-bar {
+        flex-direction: column;
+        gap: 15px;
+        align-items: stretch;
+    }
+    
+    .search-box {
+        min-width: 100%;
+    }
+    
+    table {
+        min-width: 1000px;
+    }
+    
+    .date-time {
+        position: relative;
+        top: 0;
+        right: 0;
+        margin-top: 20px;
+        width: fit-content;
+    }
+    
+    .welcome-section {
+        text-align: center;
+    }
+}
+
+@media (max-width: 768px) {
+    :root {
+        --sidebar-width: 100%;
+        --sidebar-collapsed: 0;
+    }
+    
+    .sidebar {
+        transform: translateX(-100%);
+    }
+    
+    #toggle:checked ~ .sidebar {
+        transform: translateX(0);
+        width: 100%;
+    }
+    
+    .main {
+        margin-left: 0;
+    }
+    
+    #toggle:checked ~ .main {
+        margin-left: 0;
+    }
+    
+    table {
+        min-width: 800px;
+    }
+    
+    .header-title {
+        font-size: 18px;
+    }
+    
+    .page-btn {
+        min-width: 80px;
+        padding: 8px 15px;
+        font-size: 13px;
+    }
+    
+    .page-info {
+        font-size: 14px;
+        padding: 0 5px;
+    }
+    
+    .pagination {
+        gap: 10px;
+    }
+    
+    .modal-content {
+        width: 95%;
+        padding: 20px;
+    }
+    
+    .confirmation-modal .modal-icon {
+        font-size: 40px;
+    }
+    
+    .confirmation-modal .btn-confirm {
+        padding: 10px 20px;
+        font-size: 14px;
+    }
+    
+    .welcome-content h1 {
+        font-size: 2rem;
+    }
+    
+    .date-time {
+        padding: 10px 20px;
+    }
+    
+    .date-time .date {
+        font-size: 1.2rem;
+    }
+    
+    .date-time .time {
+        font-size: 1.8rem;
+    }
+    
+    .stats-section {
+        grid-template-columns: 1fr;
+    }
+    
+    .stat-card {
+        padding: 20px;
+    }
+    
+    .stat-number {
+        font-size: 2.5rem;
+    }
+    
+    .action-buttons {
+        grid-template-columns: 1fr;
+    }
+    
+    .welcome-section,
+    .quick-actions,
+    .recent-activity,
+    .report-card {
+        padding: 25px;
+    }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--primary-color);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #1e40af;
+}
+
+</style>
+</head>
+<body>
+
+<input type="checkbox" id="toggle" checked>
+
+<div class="sidebar">
+    <div class="logo"><i class="fa-solid fa-rocket"></i><span>SmartMeet</span></div>
+
+    <div class="menu">
+        <a class="dashboard" data-text="Dashboard">
+            <span class="icon"><i class="fa-solid fa-home"></i></span>
+            <span class="text">Dashboard</span>
+        </a>
+        <a class="scheduled" data-text="Scheduled Meets">
+            <span class="icon"><i class="fa-solid fa-calendar-days"></i></span>
+            <span class="text">Scheduled Meets</span>
+        </a>
+        <a class="approved" data-text="Approved Meets">
+            <span class="icon"><i class="fa-solid fa-circle-check"></i></span>
+            <span class="text">Approved Meets</span>
+        </a>
+        <a class="rejected" data-text="Rejected Meets">
+            <span class="icon"><i class="fa-solid fa-circle-xmark"></i></span>
+            <span class="text">Rejected Meets</span>
+        </a>
+        <a class="rescheduled" data-text="Rescheduled Meets">
+            <span class="icon"><i class="fa-solid fa-arrows-rotate"></i></span>
+            <span class="text">Rescheduled Meets</span>
+        </a>
+        <a class="reports" data-text="Reports">
+            <span class="icon"><i class="fa-solid fa-chart-line"></i></span>
+            <span class="text">Reports</span>
+        </a>
+    </div>
+</div>
+
+<div class="main">
+    <div class="header">
+        <!-- Menu button -->
+        <div class="header-left">
+            <label for="toggle" class="menu-btn"><i class="fa-solid fa-bars"></i></label>
+        </div>
+
+        <div class="header-title" id="sectionTitle">Dashboard</div>
+
+        <!-- Profile section only in header -->
+        <div class="profile" id="profileBtn">
+            <button class="dark-btn" id="darkBtn"><i class="fa-solid fa-moon"></i></button>
+            <span>Pallavi S</span>
+            <img src="https://i.imgur.com/7D7I6dI.png">
+            <div class="profile-menu" id="profileMenu">
+                <a href="#"><i class="fa-solid fa-user"></i> Profile</a>
+                <a href="{% url 'logout' %}"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tools bar for search and filters -->
+    <div class="tools-bar" id="toolsBar">
+        <!-- SEARCH -->
+        <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="searchInput" placeholder="Search by name, email, category, reason...">
+        </div>
+
+        <!-- ROWS SELECTOR -->
+        <div class="search-box">
+            <i class="fa-solid fa-list-ol"></i>
+            <select id="rowsSelect">
+                <option value="All" selected>Show All</option>
+                <option value="5">5 rows</option>
+                <option value="10">10 rows</option>
+                <option value="20">20 rows</option>
+                <option value="50">50 rows</option>
+            </select>
+        </div>
+        
+        <!-- Bulk Delete Button (Only for Approved and Rejected Meets) -->
+        <button class="bulk-delete-btn" id="bulkDeleteBtn" style="display: none;">
+            <i class="fa-solid fa-trash"></i>
+            Delete All Data
+        </button>
+    </div>
+
+    <div class="content" id="content">
+        <!-- Dashboard content will be loaded here -->
+    </div>
+
+    <div class="footer" id="footerYear"></div>
+</div>
+
+<!-- Reschedule Modal -->
+<div class="modal-overlay" id="rescheduleModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle">Reschedule Meeting</h3>
+            <p id="modalDescription">Update the date and time for the rescheduled meeting</p>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="newDate">New Date</label>
+                <input type="date" id="newDate" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="newTime">New Time</label>
+                <input type="time" id="newTime" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="reasonForReschedule">Reason for Reschedule (Optional)</label>
+                <textarea id="reasonForReschedule" class="form-control" rows="3" placeholder="Enter reason for rescheduling..."></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="cancelReschedule">Cancel</button>
+            <button type="button" class="btn btn-primary" id="confirmReschedule">Confirm Reschedule</button>
+        </div>
+    </div>
+</div>
+
+<!-- Accept Confirmation Modal -->
+<div class="modal-overlay" id="acceptConfirmationModal">
+    <div class="modal-content confirmation-modal">
+        <div class="modal-header">
+            <div class="modal-icon accept-icon">
+                <i class="fa-solid fa-circle-question"></i>
+            </div>
+            <h3>Confirm Approval</h3>
+            <p>Are you sure you want to approve this meeting?</p>
+        </div>
+        <div class="modal-body">
+            <div class="visitor-details">
+                <p>Meeting with:</p>
+                <div class="visitor-name" id="acceptVisitorName"></div>
+                <div class="visitor-email" id="acceptVisitorEmail"></div>
+                <div class="visitor-date" id="acceptVisitorDate"></div>
+            </div>
+            <p style="margin-top: 20px; color: var(--text); opacity: 0.7;">
+                This meeting will be moved to <strong>Approved Meets</strong> section.
+            </p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-cancel" id="cancelAccept">Cancel</button>
+            <button type="button" class="btn btn-confirm btn-confirm-accept" id="confirmAccept">Yes, Approve</button>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Confirmation Modal -->
+<div class="modal-overlay" id="rejectConfirmationModal">
+    <div class="modal-content confirmation-modal">
+        <div class="modal-header">
+            <div class="modal-icon reject-icon">
+                <i class="fa-solid fa-circle-question"></i>
+            </div>
+            <h3>Confirm Rejection</h3>
+            <p>Are you sure you want to reject this meeting?</p>
+        </div>
+        <div class="modal-body">
+            <div class="visitor-details">
+                <p>Meeting with:</p>
+                <div class="visitor-name" id="rejectVisitorName"></div>
+                <div class="visitor-email" id="rejectVisitorEmail"></div>
+                <div class="visitor-date" id="rejectVisitorDate"></div>
+            </div>
+            <p style="margin-top: 20px; color: var(--text); opacity: 0.7;">
+                This meeting will be moved to <strong>Rejected Meets</strong> section.
+            </p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-cancel" id="cancelReject">Cancel</button>
+            <button type="button" class="btn btn-confirm btn-confirm-reject" id="confirmReject">Yes, Reject</button>
+        </div>
+    </div>
+</div>
+
+<!-- Individual Delete Confirmation Modal -->
+<div class="modal-overlay" id="deleteConfirmationModal">
+    <div class="modal-content confirmation-modal">
+        <div class="modal-header">
+            <div class="modal-icon delete-icon">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3>Delete Meeting</h3>
+            <p>Are you sure you want to delete this meeting?</p>
+        </div>
+        <div class="modal-body">
+            <div class="visitor-details">
+                <p>Meeting with:</p>
+                <div class="visitor-name" id="deleteVisitorName"></div>
+                <div class="visitor-email" id="deleteVisitorEmail"></div>
+                <div class="visitor-date" id="deleteVisitorDate"></div>
+            </div>
+            <p style="margin-top: 20px; color: var(--text); opacity: 0.7;">
+                This action cannot be undone. The meeting will be permanently deleted.
+            </p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-cancel" id="cancelDelete">Cancel</button>
+            <button type="button" class="btn btn-confirm btn-confirm-delete" id="confirmDelete">Yes, Delete</button>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Delete Confirmation Modal -->
+<div class="modal-overlay" id="bulkDeleteConfirmationModal">
+    <div class="modal-content confirmation-modal bulk-delete-modal">
+        <div class="modal-header">
+            <div class="modal-icon delete-icon">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3>Delete All Meetings</h3>
+            <p>Are you sure you want to delete all meetings?</p>
+        </div>
+        <div class="modal-body">
+            <div class="warning-text">⚠️ WARNING: This action cannot be undone!</div>
+            <p>You are about to delete:</p>
+            <div class="count-text" id="deleteCount">0 meetings</div>
+            <p style="margin-top: 20px; color: var(--text); opacity: 0.7;">
+                All data in <span id="deleteSectionName"></span> will be permanently deleted.
+            </p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-cancel" id="cancelBulkDelete">Cancel</button>
+            <button type="button" class="btn btn-confirm btn-confirm-delete" id="confirmBulkDelete">Yes, Delete All</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// Profile dropdown
+const profileBtn = document.getElementById('profileBtn');
+const profileMenu = document.getElementById('profileMenu');
+profileBtn.addEventListener('click', e => { 
+    e.stopPropagation(); 
+    profileMenu.style.display = profileMenu.style.display === 'block' ? 'none' : 'block'; 
+});
+document.addEventListener('click', () => profileMenu.style.display = 'none');
+
+// Dark mode
+const darkBtn = document.getElementById('darkBtn');
+darkBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    document.body.classList.toggle('dark');
+    darkBtn.innerHTML = document.body.classList.contains('dark') ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+    // Save dark mode preference
+    localStorage.setItem('smartMeetDarkMode', document.body.classList.contains('dark'));
+});
+
+// Load dark mode preference on page load
+document.addEventListener('DOMContentLoaded', () => {
+    const darkMode = localStorage.getItem('smartMeetDarkMode') === 'true';
+    if (darkMode) {
+        document.body.classList.add('dark');
+        darkBtn.innerHTML = '<i class="fa-solid fa-sun"></i>';
+    }
+    
+    // Footer year
+    document.getElementById('footerYear').innerHTML = `© ${new Date().getFullYear()} SmartMeet Dashboard`;
+    
+    // Initialize the dashboard
+    initializeDashboard();
+    
+    // Show dashboard home by default
+    showDashboardHome();
+});
+
+// Menu links
+const sectionTitle = document.getElementById('sectionTitle');
+const content = document.getElementById('content');
+const toolsBar = document.getElementById('toolsBar');
+const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
+const dashboardLink = document.querySelector('.menu a.dashboard');
+const scheduledLink = document.querySelector('.menu a.scheduled');
+const approvedLink = document.querySelector('.menu a.approved');
+const rejectedLink = document.querySelector('.menu a.rejected');
+const rescheduledLink = document.querySelector('.menu a.rescheduled');
+const reportsLink = document.querySelector('.menu a.reports');
+
+// Modal elements
+const rescheduleModal = document.getElementById('rescheduleModal');
+const cancelRescheduleBtn = document.getElementById('cancelReschedule');
+const confirmRescheduleBtn = document.getElementById('confirmReschedule');
+const newDateInput = document.getElementById('newDate');
+const newTimeInput = document.getElementById('newTime');
+const reasonForRescheduleInput = document.getElementById('reasonForReschedule');
+const modalTitle = document.getElementById('modalTitle');
+const modalDescription = document.getElementById('modalDescription');
+
+// Confirmation modals
+const acceptConfirmationModal = document.getElementById('acceptConfirmationModal');
+const rejectConfirmationModal = document.getElementById('rejectConfirmationModal');
+const deleteConfirmationModal = document.getElementById('deleteConfirmationModal');
+const bulkDeleteConfirmationModal = document.getElementById('bulkDeleteConfirmationModal');
+const cancelAcceptBtn = document.getElementById('cancelAccept');
+const confirmAcceptBtn = document.getElementById('confirmAccept');
+const cancelRejectBtn = document.getElementById('cancelReject');
+const confirmRejectBtn = document.getElementById('confirmReject');
+const cancelDeleteBtn = document.getElementById('cancelDelete');
+const confirmDeleteBtn = document.getElementById('confirmDelete');
+const cancelBulkDeleteBtn = document.getElementById('cancelBulkDelete');
+const confirmBulkDeleteBtn = document.getElementById('confirmBulkDelete');
+
+// Visitor details for confirmation modals
+const acceptVisitorName = document.getElementById('acceptVisitorName');
+const acceptVisitorEmail = document.getElementById('acceptVisitorEmail');
+const acceptVisitorDate = document.getElementById('acceptVisitorDate');
+const rejectVisitorName = document.getElementById('rejectVisitorName');
+const rejectVisitorEmail = document.getElementById('rejectVisitorEmail');
+const rejectVisitorDate = document.getElementById('rejectVisitorDate');
+const deleteVisitorName = document.getElementById('deleteVisitorName');
+const deleteVisitorEmail = document.getElementById('deleteVisitorEmail');
+const deleteVisitorDate = document.getElementById('deleteVisitorDate');
+const deleteCount = document.getElementById('deleteCount');
+const deleteSectionName = document.getElementById('deleteSectionName');
+
+// Data from Django - this will be populated by Django template
+// FIXED: Using Django template tags properly
+let scheduledData = {{ schedules_json|safe }};
+
+// Load data from localStorage - start with empty arrays for other sections
+let approvedData = [];
+let rejectedData = [];
+let rescheduledData = [];
+let currentData = scheduledData;
+let currentPage = 1;
+let rowsPerPage = 0; // 0 means show all rows (default)
+
+// Track current active section and its visibility state
+let activeSection = null;
+let isSectionVisible = false; // Track if current section's data is visible
+let lastClickedSection = null; // Track last clicked section
+
+// Variables for status change functionality
+let currentVisitorId = null;
+let currentAction = null; // 'accept' or 'reject' or 'delete'
+let currentVisitor = null;
+let rescheduleSource = null; // Track where the reschedule request came from: 'scheduled' or 'rescheduled'
+
+// Real-time clock
+let clockInterval;
+
+function initializeDashboard() {
+    // Load saved data from localStorage
+    loadSavedData();
+    
+    // Setup menu event listeners
+    setupMenuListeners();
+    
+    // Setup other event listeners
+    setupEventListeners();
+    
+    // Setup modal event listeners
+    setupModalListeners();
+    
+    // Setup confirmation modal event listeners
+    setupConfirmationModalListeners();
+    
+    // Hide tools bar initially
+    toolsBar.style.display = 'none';
+    
+    // Hide bulk delete button initially
+    bulkDeleteBtn.style.display = 'none';
+    
+    // Remove active class from all menu items initially
+    document.querySelectorAll('.menu a').forEach(item => {
+        item.classList.remove('active');
+    });
+    
+    // Set dashboard as active initially
+    dashboardLink.classList.add('active');
+}
+
+function loadSavedData() {
+    try {
+        const savedApproved = localStorage.getItem('smartMeetApprovedData');
+        const savedRejected = localStorage.getItem('smartMeetRejectedData');
+        const savedRescheduled = localStorage.getItem('smartMeetRescheduledData');
+        
+        if (savedApproved) approvedData = JSON.parse(savedApproved);
+        if (savedRejected) rejectedData = JSON.parse(savedRejected);
+        if (savedRescheduled) rescheduledData = JSON.parse(savedRescheduled);
+    } catch (e) {
+        console.error("Error loading data from localStorage:", e);
+        // Reset to empty arrays
+        approvedData = [];
+        rejectedData = [];
+        rescheduledData = [];
+    }
+}
+
+function saveData() {
+    try {
+        localStorage.setItem('smartMeetApprovedData', JSON.stringify(approvedData));
+        localStorage.setItem('smartMeetRejectedData', JSON.stringify(rejectedData));
+        localStorage.setItem('smartMeetRescheduledData', JSON.stringify(rescheduledData));
+    } catch (e) {
+        console.error("Error saving data:", e);
+    }
+}
+
+function showDashboardHome() {
+    sectionTitle.textContent = "Dashboard";
+    activeSection = "dashboard";
+    
+    // Hide tools bar for dashboard
+    toolsBar.style.display = 'none';
+    bulkDeleteBtn.style.display = 'none';
+    
+    // Update active menu item
+    document.querySelectorAll('.menu a').forEach(item => {
+        item.classList.remove('active');
+    });
+    dashboardLink.classList.add('active');
+    
+    // Format current date
+    const now = new Date();
+    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    const formattedDate = now.toLocaleDateString('en-US', options);
+    
+    // Start real-time clock
+    updateClock();
+    if (clockInterval) clearInterval(clockInterval);
+    clockInterval = setInterval(updateClock, 1000);
+    
+    // Calculate stats
+    const scheduledCount = scheduledData.length;
+    const approvedCount = approvedData.length;
+    const rejectedCount = rejectedData.length;
+    const rescheduledCount = rescheduledData.length;
+    const totalMeetings = scheduledCount + approvedCount + rejectedCount + rescheduledCount;
+    
+    // Get recent activity (last 5 from each category)
+    const recentScheduled = scheduledData.slice(-3).reverse();
+    const recentApproved = approvedData.slice(-3).reverse();
+    const recentRejected = rejectedData.slice(-3).reverse();
+    const recentRescheduled = rescheduledData.slice(-3).reverse();
+    
+    const allRecent = [
+        ...recentScheduled.map(item => ({...item, type: 'scheduled'})),
+        ...recentApproved.map(item => ({...item, type: 'approved'})),
+        ...recentRejected.map(item => ({...item, type: 'rejected'})),
+        ...recentRescheduled.map(item => ({...item, type: 'rescheduled'}))
+    ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+    
+    // Render dashboard home
+    content.innerHTML = `
+        <div class="dashboard-container">
+            <!-- Welcome Section -->
+            <div class="welcome-section">
+                <div class="welcome-content">
+                    <h1>Welcome back, <span class="username">Pallavi S</span>! 👋</h1>
+                    <p>Welcome to your SmartMeet Dashboard. Here's an overview of your meetings and activities.</p>
+                </div>
+                <div class="date-time">
+                    <div class="date">${formattedDate}</div>
+                    <div class="time" id="currentTime">${now.toLocaleTimeString()}</div>
+                </div>
+            </div>
+            
+            <!-- Stats Section -->
+            <div class="stats-section">
+                <div class="stat-card scheduled">
+                    <div class="stat-icon">
+                        <i class="fa-solid fa-calendar-days"></i>
+                    </div>
+                    <div class="stat-number">${scheduledCount}</div>
+                    <div class="stat-label">Scheduled Meets</div>
+                </div>
+                
+                <div class="stat-card approved">
+                    <div class="stat-icon">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <div class="stat-number">${approvedCount}</div>
+                    <div class="stat-label">Approved Meets</div>
+                </div>
+                
+                <div class="stat-card rejected">
+                    <div class="stat-icon">
+                        <i class="fa-solid fa-circle-xmark"></i>
+                    </div>
+                    <div class="stat-number">${rejectedCount}</div>
+                    <div class="stat-label">Rejected Meets</div>
+                </div>
+                
+                <div class="stat-card rescheduled">
+                    <div class="stat-icon">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                    </div>
+                    <div class="stat-number">${rescheduledCount}</div>
+                    <div class="stat-label">Rescheduled Meets</div>
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="quick-actions">
+                <h2>Quick Actions</h2>
+                <div class="action-buttons">
+                    <button class="action-btn" id="viewScheduledBtn">
+                        <i class="fa-solid fa-calendar-days"></i>
+                        <span>View Scheduled Meets</span>
+                    </button>
+                    <button class="action-btn" id="addMeetingBtn">
+                        <i class="fa-solid fa-plus-circle"></i>
+                        <span>Add New Meeting</span>
+                    </button>
+                    <button class="action-btn" id="generateReportBtn">
+                        <i class="fa-solid fa-chart-line"></i>
+                        <span>Generate Report</span>
+                    </button>
+                    <button class="action-btn" id="viewAllMeetingsBtn">
+                        <i class="fa-solid fa-list-check"></i>
+                        <span>View All Meetings</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Recent Activity -->
+            <div class="recent-activity">
+                <h2>Recent Activity</h2>
+                <div class="activity-list">
+                    ${allRecent.length > 0 ? allRecent.map(activity => `
+                        <div class="activity-item">
+                            <div class="activity-icon">
+                                <i class="fa-solid ${getActivityIcon(activity.type)}"></i>
+                            </div>
+                            <div class="activity-content">
+                                <div class="activity-title">
+                                    Meeting with ${activity.name} (${activity.email})
+                                </div>
+                                <div class="activity-details">
+                                    ${activity.date} at ${activity.time} | ${activity.category}
+                                </div>
+                                <div class="activity-time">
+                                    ${getActivityStatusText(activity.type)}
+                                </div>
+                            </div>
+                        </div>
+                    `).join('') : `
+                        <div class="activity-item">
+                            <div class="activity-icon">
+                                <i class="fa-solid fa-info-circle"></i>
+                            </div>
+                            <div class="activity-content">
+                                <div class="activity-title">No recent activity</div>
+                                <div class="activity-time">Start by scheduling your first meeting</div>
+                            </div>
+                        </div>
+                    `}
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Setup dashboard event listeners
+    document.getElementById('viewScheduledBtn').addEventListener('click', () => {
+        toggleSection("Scheduled Meets", scheduledData);
+    });
+    
+    document.getElementById('addMeetingBtn').addEventListener('click', () => {
+        // Removed alert - using console log instead
+        console.log('Add Meeting feature coming soon!');
+    });
+    
+    document.getElementById('generateReportBtn').addEventListener('click', () => {
+        toggleSection("Reports", []);
+    });
+    
+    document.getElementById('viewAllMeetingsBtn').addEventListener('click', () => {
+        showAllMeetingsView();
+    });
+}
+
+function updateClock() {
+    const now = new Date();
+    const timeElement = document.getElementById('currentTime');
+    if (timeElement) {
+        timeElement.textContent = now.toLocaleTimeString();
+    }
+}
+
+function getActivityIcon(type) {
+    switch(type) {
+        case 'scheduled': return 'fa-calendar-days';
+        case 'approved': return 'fa-circle-check';
+        case 'rejected': return 'fa-circle-xmark';
+        case 'rescheduled': return 'fa-arrows-rotate';
+        default: return 'fa-calendar';
+    }
+}
+
+function getActivityStatusText(type) {
+    switch(type) {
+        case 'scheduled': return 'Scheduled';
+        case 'approved': return 'Approved';
+        case 'rejected': return 'Rejected';
+        case 'rescheduled': return 'Rescheduled';
+        default: return 'Unknown';
+    }
+}
+
+function showAllMeetingsView() {
+    sectionTitle.textContent = "All Meetings";
+    activeSection = "all meetings";
+    
+    // Show tools bar
+    toolsBar.style.display = 'flex';
+    bulkDeleteBtn.style.display = 'none'; // Hide bulk delete for all meetings view
+    
+    // Combine all data
+    const allData = [
+        ...scheduledData.map(item => ({...item, status: 'Scheduled'})),
+        ...approvedData.map(item => ({...item, status: 'Approved'})),
+        ...rejectedData.map(item => ({...item, status: 'Rejected'})),
+        ...rescheduledData.map(item => ({...item, status: 'Rescheduled'}))
+    ];
+    
+    // Show table with all meetings
+    displayPage(allData, 1, false, false);
+    
+    // Update menu items (none active for all meetings view)
+    document.querySelectorAll('.menu a').forEach(item => {
+        item.classList.remove('active');
+    });
+}
+
+function showReports() {
+    sectionTitle.textContent = "Reports";
+    activeSection = "reports";
+    
+    // Hide tools bar for reports
+    toolsBar.style.display = 'none';
+    bulkDeleteBtn.style.display = 'none';
+    
+    // Update active menu item
+    document.querySelectorAll('.menu a').forEach(item => {
+        item.classList.remove('active');
+    });
+    reportsLink.classList.add('active');
+    
+    // Calculate stats for reports
+    const scheduledCount = scheduledData.length;
+    const approvedCount = approvedData.length;
+    const rejectedCount = rejectedData.length;
+    const rescheduledCount = rescheduledData.length;
+    const totalMeetings = scheduledCount + approvedCount + rejectedCount + rescheduledCount;
+    
+    const approvalRate = totalMeetings > 0 ? Math.round((approvedCount / totalMeetings) * 100) : 0;
+    const rejectionRate = totalMeetings > 0 ? Math.round((rejectedCount / totalMeetings) * 100) : 0;
+    
+    // Find most common category
+    const allCategories = [...scheduledData, ...approvedData, ...rejectedData, ...rescheduledData]
+        .map(item => item.category)
+        .filter(Boolean);
+    
+    const categoryCounts = {};
+    allCategories.forEach(category => {
+        categoryCounts[category] = (categoryCounts[category] || 0) + 1;
+    });
+    
+    let mostCommonCategory = "N/A";
+    let maxCount = 0;
+    for (const [category, count] of Object.entries(categoryCounts)) {
+        if (count > maxCount) {
+            mostCommonCategory = category;
+            maxCount = count;
+        }
+    }
+    
+    // Render reports page
+    content.innerHTML = `
+        <div class="reports-container">
+            <h1 style="margin-bottom: 30px; color: var(--text);">Meeting Analytics & Reports</h1>
+            
+            <div class="reports-stats">
+                <div class="report-card">
+                    <h3>Meeting Statistics</h3>
+                    <div class="chart-container">
+                        <div class="chart-bar" style="height: ${(scheduledCount/Math.max(totalMeetings,1))*100}%">
+                            <div class="chart-bar-label">Scheduled</div>
+                        </div>
+                        <div class="chart-bar" style="height: ${(approvedCount/Math.max(totalMeetings,1))*100}%">
+                            <div class="chart-bar-label">Approved</div>
+                        </div>
+                        <div class="chart-bar" style="height: ${(rejectedCount/Math.max(totalMeetings,1))*100}%">
+                            <div class="chart-bar-label">Rejected</div>
+                        </div>
+                        <div class="chart-bar" style="height: ${(rescheduledCount/Math.max(totalMeetings,1))*100}%">
+                            <div class="chart-bar-label">Rescheduled</div>
+                        </div>
+                    </div>
+                    <div class="report-summary">
+                        <p>Total Meetings: <strong>${totalMeetings}</strong></p>
+                        <p>Approval Rate: <strong>${approvalRate}%</strong></p>
+                        <p>Rejection Rate: <strong>${rejectionRate}%</strong></p>
+                    </div>
+                </div>
+                
+                <div class="report-card">
+                    <h3>Category Analysis</h3>
+                    <div style="margin: 30px 0;">
+                        <p style="font-size: 1.2rem; margin-bottom: 20px;">Most Common Category:</p>
+                        <div style="background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); color: white; padding: 20px; border-radius: 15px; font-size: 1.5rem; font-weight: 600;">
+                            ${mostCommonCategory}
+                        </div>
+                    </div>
+                    <div class="report-summary">
+                        <p>Appears in <strong>${maxCount}</strong> meetings</p>
+                        <p>Category Distribution: ${Object.entries(categoryCounts).map(([cat, count]) => `${cat}: ${count}`).join(', ')}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="report-card" style="margin-top: 30px;">
+                <h3>Detailed Counts</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin: 30px 0;">
+                    <div style="text-align: center; padding: 20px; background: var(--bg); border-radius: 15px;">
+                        <div style="font-size: 2.5rem; font-weight: 700; color: var(--scheduled);">${scheduledCount}</div>
+                        <div style="font-size: 1.1rem; color: var(--text);">Scheduled Meets</div>
+                    </div>
+                    <div style="text-align: center; padding: 20px; background: var(--bg); border-radius: 15px;">
+                        <div style="font-size: 2.5rem; font-weight: 700; color: var(--approved);">${approvedCount}</div>
+                        <div style="font-size: 1.1rem; color: var(--text);">Approved Meets</div>
+                    </div>
+                    <div style="text-align: center; padding: 20px; background: var(--bg); border-radius: 15px;">
+                        <div style="font-size: 2.5rem; font-weight: 700; color: var(--rejected);">${rejectedCount}</div>
+                        <div style="font-size: 1.1rem; color: var(--text);">Rejected Meets</div>
+                    </div>
+                    <div style="text-align: center; padding: 20px; background: var(--bg); border-radius: 15px;">
+                        <div style="font-size: 2.5rem; font-weight: 700; color: var(--rescheduled);">${rescheduledCount}</div>
+                        <div style="font-size: 1.1rem; color: var(--text);">Rescheduled Meets</div>
+                    </div>
+                </div>
+                <div class="report-summary" style="text-align: center;">
+                    <p>Last Updated: ${new Date().toLocaleString()}</p>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function toggleSection(sectionName, data) {
+    // Clear clock interval when leaving dashboard
+    if (activeSection === "dashboard" && clockInterval) {
+        clearInterval(clockInterval);
+    }
+    
+    // If clicking a different section, show its data
+    if (lastClickedSection !== sectionName) {
+        showDataForSection(sectionName, data);
+        lastClickedSection = sectionName;
+        isSectionVisible = true;
+        return;
+    }
+    
+    // If clicking the same section again, toggle visibility
+    if (isSectionVisible) {
+        // Hide the data and show dashboard
+        showDashboardHome();
+        isSectionVisible = false;
+        
+        // Remove active class from menu item
+        document.querySelectorAll('.menu a').forEach(item => {
+            item.classList.remove('active');
+        });
+        dashboardLink.classList.add('active');
+    } else {
+        // Show the data
+        showDataForSection(sectionName, data);
+        isSectionVisible = true;
+    }
+}
+
+function showDataForSection(sectionName, data) {
+    sectionTitle.textContent = sectionName;
+    activeSection = sectionName;
+    currentData = data;
+    
+    // Show tools bar when viewing data sections (except dashboard and reports)
+    if (sectionName !== "Dashboard" && sectionName !== "Reports" && sectionName !== "reports") {
+        toolsBar.style.display = 'flex';
+        
+        // Show bulk delete button only for Approved and Rejected Meets
+        if (sectionName === "Approved Meets" || sectionName === "Rejected Meets") {
+            bulkDeleteBtn.style.display = 'flex';
+            bulkDeleteBtn.disabled = data.length === 0;
+        } else {
+            bulkDeleteBtn.style.display = 'none';
+        }
+    } else {
+        toolsBar.style.display = 'none';
+        bulkDeleteBtn.style.display = 'none';
+    }
+    
+    if (sectionName === "Reports") {
+        showReports();
+    } else if (sectionName === "Scheduled Meets" || sectionName === "Rescheduled Meets") {
+        displayPage(data, 1, true, false);
+    } else if (sectionName === "Approved Meets" || sectionName === "Rejected Meets") {
+        displayPage(data, 1, false, true);
+    } else {
+        displayPage(data, 1, false, false);
+    }
+    
+    // Update active menu item
+    document.querySelectorAll('.menu a').forEach(item => {
+        item.classList.remove('active');
+    });
+    
+    // Add active class to clicked menu item
+    switch(sectionName) {
+        case "Dashboard":
+            dashboardLink.classList.add('active');
+            break;
+        case "Scheduled Meets":
+            scheduledLink.classList.add('active');
+            break;
+        case "Approved Meets":
+            approvedLink.classList.add('active');
+            break;
+        case "Rejected Meets":
+            rejectedLink.classList.add('active');
+            break;
+        case "Rescheduled Meets":
+            rescheduledLink.classList.add('active');
+            break;
+        case "Reports":
+            reportsLink.classList.add('active');
+            break;
+    }
+}
+
+function setupMenuListeners() {
+    dashboardLink.addEventListener('click', e => { 
+        e.preventDefault(); 
+        toggleSection("Dashboard", []);
+    });
+
+    scheduledLink.addEventListener('click', e => { 
+        e.preventDefault(); 
+        toggleSection("Scheduled Meets", scheduledData); 
+    });
+
+    approvedLink.addEventListener('click', e => { 
+        e.preventDefault(); 
+        toggleSection("Approved Meets", approvedData); 
+    });
+
+    rejectedLink.addEventListener('click', e => { 
+        e.preventDefault(); 
+        toggleSection("Rejected Meets", rejectedData); 
+    });
+
+    rescheduledLink.addEventListener('click', e => { 
+        e.preventDefault(); 
+        toggleSection("Rescheduled Meets", rescheduledData); 
+    });
+
+    reportsLink.addEventListener('click', e => { 
+        e.preventDefault(); 
+        toggleSection("Reports", []); 
+    });
+}
+
+function setupEventListeners() {
+    // Search input
+    document.getElementById("searchInput").addEventListener("keyup", function() {
+        const value = this.value.toLowerCase().trim();
+        
+        // If no active section or value is empty, show current data or welcome
+        if (!activeSection || !value || activeSection === "dashboard" || activeSection === "reports") {
+            return;
+        }
+        
+        // Filter current data based on search
+        const data = getCurrentDataForSection(activeSection);
+        const filtered = data.filter(v =>
+            (v.name && v.name.toLowerCase().includes(value)) ||
+            (v.email && v.email.toLowerCase().includes(value)) ||
+            (v.category && v.category.toLowerCase().includes(value)) ||
+            (v.reason && v.reason.toLowerCase().includes(value)) ||
+            (v.attendee && v.attendee.toLowerCase().includes(value))
+        );
+        
+        const showButtons = (activeSection === "Scheduled Meets" || activeSection === "Rescheduled Meets");
+        const showDelete = (activeSection === "Approved Meets" || activeSection === "Rejected Meets");
+        displayPage(filtered, 1, showButtons, showDelete);
+    });
+    
+    // Rows dropdown
+    document.getElementById("rowsSelect").addEventListener("change", function() {
+        if (this.value === "All") {
+            rowsPerPage = 0; // 0 means show all rows
+        } else {
+            rowsPerPage = parseInt(this.value);
+        }
+        
+        // Only update display if there's an active section with data (not dashboard or reports)
+        if (activeSection && activeSection !== "dashboard" && activeSection !== "reports" && isSectionVisible) {
+            const data = getCurrentDataForSection(activeSection);
+            const showButtons = (activeSection === "Scheduled Meets" || activeSection === "Rescheduled Meets");
+            const showDelete = (activeSection === "Approved Meets" || activeSection === "Rejected Meets");
+            displayPage(data, 1, showButtons, showDelete);
+        }
+    });
+    
+    // Bulk delete button
+    bulkDeleteBtn.addEventListener('click', () => {
+        showBulkDeleteConfirmation();
+    });
+}
+
+function setupModalListeners() {
+    // Cancel reschedule
+    cancelRescheduleBtn.addEventListener('click', () => {
+        rescheduleModal.style.display = 'none';
+        resetModalFields();
+    });
+    
+    // Confirm reschedule
+    confirmRescheduleBtn.addEventListener('click', () => {
+        confirmReschedule();
+    });
+    
+    // Close modal when clicking outside
+    rescheduleModal.addEventListener('click', (e) => {
+        if (e.target === rescheduleModal) {
+            rescheduleModal.style.display = 'none';
+            resetModalFields();
+        }
+    });
+    
+    // Also close with Escape key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && rescheduleModal.style.display === 'flex') {
+            rescheduleModal.style.display = 'none';
+            resetModalFields();
+        }
+    });
+}
+
+function setupConfirmationModalListeners() {
+    // Accept modal
+    cancelAcceptBtn.addEventListener('click', () => {
+        acceptConfirmationModal.style.display = 'none';
+        resetConfirmationFields();
+    });
+    
+    confirmAcceptBtn.addEventListener('click', () => {
+        processStatusChange();
+        acceptConfirmationModal.style.display = 'none';
+        resetConfirmationFields();
+    });
+    
+    // Reject modal
+    cancelRejectBtn.addEventListener('click', () => {
+        rejectConfirmationModal.style.display = 'none';
+        resetConfirmationFields();
+    });
+    
+    confirmRejectBtn.addEventListener('click', () => {
+        processStatusChange();
+        rejectConfirmationModal.style.display = 'none';
+        resetConfirmationFields();
+    });
+    
+    // Individual delete modal
+    cancelDeleteBtn.addEventListener('click', () => {
+        deleteConfirmationModal.style.display = 'none';
+        resetConfirmationFields();
+    });
+    
+    confirmDeleteBtn.addEventListener('click', () => {
+        processDelete();
+        deleteConfirmationModal.style.display = 'none';
+        resetConfirmationFields();
+    });
+    
+    // Bulk delete modal
+    cancelBulkDeleteBtn.addEventListener('click', () => {
+        bulkDeleteConfirmationModal.style.display = 'none';
+        resetConfirmationFields();
+    });
+    
+    confirmBulkDeleteBtn.addEventListener('click', () => {
+        processBulkDelete();
+        bulkDeleteConfirmationModal.style.display = 'none';
+        resetConfirmationFields();
+    });
+    
+    // Close modals when clicking outside
+    [acceptConfirmationModal, rejectConfirmationModal, deleteConfirmationModal, bulkDeleteConfirmationModal].forEach(modal => {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.style.display = 'none';
+                resetConfirmationFields();
+            }
+        });
+    });
+    
+    // Also close with Escape key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (acceptConfirmationModal.style.display === 'flex') {
+                acceptConfirmationModal.style.display = 'none';
+                resetConfirmationFields();
+            }
+            if (rejectConfirmationModal.style.display === 'flex') {
+                rejectConfirmationModal.style.display = 'none';
+                resetConfirmationFields();
+            }
+            if (deleteConfirmationModal.style.display === 'flex') {
+                deleteConfirmationModal.style.display = 'none';
+                resetConfirmationFields();
+            }
+            if (bulkDeleteConfirmationModal.style.display === 'flex') {
+                bulkDeleteConfirmationModal.style.display = 'none';
+                resetConfirmationFields();
+            }
+        }
+    });
+}
+
+function resetModalFields() {
+    newDateInput.value = '';
+    newTimeInput.value = '';
+    reasonForRescheduleInput.value = '';
+    currentVisitorId = null;
+    currentVisitor = null;
+    rescheduleSource = null;
+}
+
+function resetConfirmationFields() {
+    currentVisitorId = null;
+    currentAction = null;
+    currentVisitor = null;
+}
+
+function showAcceptConfirmation(visitorId) {
+    currentVisitorId = visitorId;
+    currentAction = 'accept';
+    
+    // Find the visitor
+    let visitor = null;
+    if (activeSection === "Scheduled Meets") {
+        visitor = scheduledData.find(v => v.id === visitorId);
+    } else if (activeSection === "Rescheduled Meets") {
+        visitor = rescheduledData.find(v => v.id === visitorId);
+    }
+    
+    if (!visitor) {
+        console.error("Visitor not found:", visitorId);
+        return;
+    }
+    
+    currentVisitor = visitor;
+    
+    // Update modal content
+    acceptVisitorName.textContent = visitor.name;
+    acceptVisitorEmail.textContent = visitor.email;
+    acceptVisitorDate.textContent = `${visitor.date} at ${visitor.time}`;
+    
+    // Show modal
+    acceptConfirmationModal.style.display = 'flex';
+}
+
+function showRejectConfirmation(visitorId) {
+    currentVisitorId = visitorId;
+    currentAction = 'reject';
+    
+    // Find the visitor
+    let visitor = null;
+    if (activeSection === "Scheduled Meets") {
+        visitor = scheduledData.find(v => v.id === visitorId);
+    } else if (activeSection === "Rescheduled Meets") {
+        visitor = rescheduledData.find(v => v.id === visitorId);
+    }
+    
+    if (!visitor) {
+        console.error("Visitor not found:", visitorId);
+        return;
+    }
+    
+    currentVisitor = visitor;
+    
+    // Update modal content
+    rejectVisitorName.textContent = visitor.name;
+    rejectVisitorEmail.textContent = visitor.email;
+    rejectVisitorDate.textContent = `${visitor.date} at ${visitor.time}`;
+    
+    // Show modal
+    rejectConfirmationModal.style.display = 'flex';
+}
+
+function showDeleteConfirmation(visitorId) {
+    currentVisitorId = visitorId;
+    currentAction = 'delete';
+    
+    // Find the visitor
+    let visitor = null;
+    if (activeSection === "Approved Meets") {
+        visitor = approvedData.find(v => v.id === visitorId);
+    } else if (activeSection === "Rejected Meets") {
+        visitor = rejectedData.find(v => v.id === visitorId);
+    }
+    
+    if (!visitor) {
+        console.error("Visitor not found:", visitorId);
+        return;
+    }
+    
+    currentVisitor = visitor;
+    
+    // Update modal content
+    deleteVisitorName.textContent = visitor.name;
+    deleteVisitorEmail.textContent = visitor.email;
+    deleteVisitorDate.textContent = `${visitor.date} at ${visitor.time}`;
+    
+    // Show modal
+    deleteConfirmationModal.style.display = 'flex';
+}
+
+function showBulkDeleteConfirmation() {
+    // Get current section data
+    let data = [];
+    let sectionName = "";
+    
+    if (activeSection === "Approved Meets") {
+        data = approvedData;
+        sectionName = "Approved Meets";
+    } else if (activeSection === "Rejected Meets") {
+        data = rejectedData;
+        sectionName = "Rejected Meets";
+    }
+    
+    if (data.length === 0) {
+        // Removed alert - using console log instead
+        console.log("No data to delete!");
+        return;
+    }
+    
+    // Update modal content
+    deleteCount.textContent = `${data.length} meetings`;
+    deleteSectionName.textContent = sectionName;
+    
+    // Show modal
+    bulkDeleteConfirmationModal.style.display = 'flex';
+}
+
+function showRescheduleModal(visitorId, source = 'scheduled') {
+    console.log("Showing reschedule modal for visitor ID:", visitorId, "from source:", source);
+    
+    rescheduleSource = source;
+    
+    // Find the visitor based on source
+    let visitor = null;
+    let visitorArray = null;
+    
+    if (source === 'scheduled') {
+        visitorArray = scheduledData;
+    } else if (source === 'rescheduled') {
+        visitorArray = rescheduledData;
+    }
+    
+    if (visitorArray) {
+        visitor = visitorArray.find(v => v.id === visitorId);
+        if (visitor) {
+            currentVisitor = visitor;
+            currentVisitorId = visitorId;
+            
+            // Update modal title based on source
+            if (source === 'rescheduled') {
+                modalTitle.textContent = "Reschedule Meeting Again";
+                modalDescription.textContent = "Update the date and time for the meeting (already rescheduled once)";
+            } else {
+                modalTitle.textContent = "Reschedule Meeting";
+                modalDescription.textContent = "Update the date and time for the rescheduled meeting";
+            }
+        }
+    }
+    
+    if (!currentVisitor) {
+        console.error("Visitor not found:", visitorId);
+        return;
+    }
+    
+    console.log("Found visitor:", currentVisitor);
+    
+    // Set current date as minimum for date input
+    const today = new Date();
+    const todayFormatted = today.toISOString().split('T')[0];
+    newDateInput.min = todayFormatted;
+    
+    // Set tomorrow's date as default
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowFormatted = tomorrow.toISOString().split('T')[0];
+    newDateInput.value = tomorrowFormatted;
+    
+    // Set default time to 10:00 AM
+    newTimeInput.value = "10:00";
+    
+    // Show modal
+    rescheduleModal.style.display = 'flex';
+}
+
+function confirmReschedule() {
+    console.log("Confirming reschedule from source:", rescheduleSource);
+    
+    const newDate = newDateInput.value;
+    const newTime = newTimeInput.value;
+    const reason = reasonForRescheduleInput.value;
+    
+    console.log("New Date:", newDate);
+    console.log("New Time:", newTime);
+    console.log("Reason:", reason);
+    
+    if (!newDate || !newTime) {
+        // Removed alert - using console log instead
+        console.log('Please enter both date and time for rescheduling.');
+        return;
+    }
+    
+    // Format the date to be more readable (like "Feb. 3, 2026")
+    const formattedDate = formatDate(newDate);
+    console.log("Formatted Date:", formattedDate);
+    
+    // Format time to be more readable (like "10:30 a.m.")
+    const formattedTime = formatTime(newTime);
+    console.log("Formatted Time:", formattedTime);
+    
+    // Create updated visitor object
+    const updatedVisitor = {
+        ...currentVisitor,
+        date: formattedDate,
+        time: formattedTime,
+        originalDate: currentVisitor.originalDate || currentVisitor.date,
+        originalTime: currentVisitor.originalTime || currentVisitor.time,
+        rescheduleReason: reason || currentVisitor.rescheduleReason || "No reason provided",
+        rescheduledOn: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        rescheduleCount: (currentVisitor.rescheduleCount || 0) + 1
+    };
+    
+    console.log("Updated Visitor:", updatedVisitor);
+    
+    // Remove from other arrays if exists
+    approvedData = approvedData.filter(v => v.id !== currentVisitorId);
+    rejectedData = rejectedData.filter(v => v.id !== currentVisitorId);
+    
+    // Add to rescheduled data (or update if already there)
+    const existingIndex = rescheduledData.findIndex(v => v.id === currentVisitorId);
+    if (existingIndex !== -1) {
+        rescheduledData[existingIndex] = updatedVisitor;
+        console.log("Updated in rescheduledData");
+    } else {
+        rescheduledData.push(updatedVisitor);
+        console.log("Added to rescheduledData. New length:", rescheduledData.length);
+    }
+    
+    // Remove from scheduled data if coming from scheduled
+    if (rescheduleSource === 'scheduled') {
+        const scheduledIndex = scheduledData.findIndex(v => v.id === currentVisitorId);
+        if (scheduledIndex !== -1) {
+            scheduledData.splice(scheduledIndex, 1);
+            console.log("Removed from scheduledData. New length:", scheduledData.length);
+        }
+    }
+    
+    // Save to localStorage
+    saveData();
+    
+    // Close modal
+    rescheduleModal.style.display = 'none';
+    resetModalFields();
+    
+    // Removed alert message
+    console.log(`Meeting with ${currentVisitor.name} has been rescheduled to ${formattedDate} at ${formattedTime}`);
+    
+    // Refresh displays based on current view
+    if (activeSection === "Scheduled Meets" && isSectionVisible) {
+        console.log("Refreshing scheduled meets display...");
+        const showButtons = (activeSection === "Scheduled Meets" || activeSection === "Rescheduled Meets");
+        displayPage(scheduledData, 1, showButtons, false);
+    }
+    
+    if (activeSection === "Rescheduled Meets" && isSectionVisible) {
+        console.log("Refreshing rescheduled meets display...");
+        const showButtons = (activeSection === "Scheduled Meets" || activeSection === "Rescheduled Meets");
+        displayPage(rescheduledData, 1, showButtons, false);
+    }
+    
+    // Refresh dashboard if it's visible
+    if (activeSection === "Dashboard") {
+        showDashboardHome();
+    }
+}
+
+function processStatusChange() {
+    console.log("Processing status change:", currentAction, "for visitor:", currentVisitorId);
+    
+    if (!currentVisitor || !currentAction) {
+        console.error("No visitor or action specified");
+        return;
+    }
+    
+    // Remove from other arrays if exists (to prevent duplicates)
+    approvedData = approvedData.filter(v => v.id !== currentVisitorId);
+    rejectedData = rejectedData.filter(v => v.id !== currentVisitorId);
+    
+    // Add to the appropriate array based on action
+    if (currentAction === 'accept') {
+        approvedData.push(currentVisitor);
+        // Removed alert - using console log instead
+        console.log(`Meeting with ${currentVisitor.name} has been approved and moved to Approved Meets.`);
+    } else if (currentAction === 'reject') {
+        rejectedData.push(currentVisitor);
+        // Removed alert - using console log instead
+        console.log(`Meeting with ${currentVisitor.name} has been rejected and moved to Rejected Meets.`);
+    }
+    
+    // Remove from source arrays
+    const scheduledIndex = scheduledData.findIndex(v => v.id === currentVisitorId);
+    if (scheduledIndex !== -1) {
+        scheduledData.splice(scheduledIndex, 1);
+    }
+    
+    const rescheduledIndex = rescheduledData.findIndex(v => v.id === currentVisitorId);
+    if (rescheduledIndex !== -1) {
+        rescheduledData.splice(rescheduledIndex, 1);
+    }
+    
+    // Save to localStorage
+    saveData();
+    
+    // Refresh the current view
+    if (activeSection === "Scheduled Meets" && isSectionVisible) {
+        console.log("Refreshing scheduled meets display...");
+        displayPage(scheduledData, 1, true, false);
+    }
+    
+    if (activeSection === "Rescheduled Meets" && isSectionVisible) {
+        console.log("Refreshing rescheduled meets display...");
+        displayPage(rescheduledData, 1, true, false);
+    }
+    
+    // If we're viewing the target section, update that too
+    if (currentAction === 'accept' && activeSection === "Approved Meets" && isSectionVisible) {
+        console.log("Updating Approved Meets display");
+        displayPage(approvedData, 1, false, true);
+    } else if (currentAction === 'reject' && activeSection === "Rejected Meets" && isSectionVisible) {
+        console.log("Updating Rejected Meets display");
+        displayPage(rejectedData, 1, false, true);
+    }
+    
+    // Refresh dashboard if it's visible
+    if (activeSection === "Dashboard") {
+        showDashboardHome();
+    }
+}
+
+function processDelete() {
+    console.log("Processing delete for visitor:", currentVisitorId);
+    
+    if (!currentVisitor) {
+        console.error("No visitor specified");
+        return;
+    }
+    
+    // Remove from appropriate array
+    if (activeSection === "Approved Meets") {
+        const index = approvedData.findIndex(v => v.id === currentVisitorId);
+        if (index !== -1) {
+            approvedData.splice(index, 1);
+            // Removed alert - using console log instead
+            console.log(`Meeting with ${currentVisitor.name} has been deleted from Approved Meets.`);
+        }
+    } else if (activeSection === "Rejected Meets") {
+        const index = rejectedData.findIndex(v => v.id === currentVisitorId);
+        if (index !== -1) {
+            rejectedData.splice(index, 1);
+            // Removed alert - using console log instead
+            console.log(`Meeting with ${currentVisitor.name} has been deleted from Rejected Meets.`);
+        }
+    }
+    
+    // Save to localStorage
+    saveData();
+    
+    // Refresh the current view
+    if (activeSection === "Approved Meets" && isSectionVisible) {
+        console.log("Refreshing approved meets display...");
+        displayPage(approvedData, 1, false, true);
+    }
+    
+    if (activeSection === "Rejected Meets" && isSectionVisible) {
+        console.log("Refreshing rejected meets display...");
+        displayPage(rejectedData, 1, false, true);
+    }
+    
+    // Update bulk delete button state
+    if (activeSection === "Approved Meets" || activeSection === "Rejected Meets") {
+        bulkDeleteBtn.disabled = (activeSection === "Approved Meets" ? approvedData.length : rejectedData.length) === 0;
+    }
+    
+    // Refresh dashboard if it's visible
+    if (activeSection === "Dashboard") {
+        showDashboardHome();
+    }
+}
+
+function processBulkDelete() {
+    console.log("Processing bulk delete for section:", activeSection);
+    
+    if (activeSection === "Approved Meets") {
+        // Store count for message
+        const count = approvedData.length;
+        
+        // Clear all approved data
+        approvedData = [];
+        
+        // Save to localStorage
+        saveData();
+        
+        // Removed alert - using console log instead
+        console.log(`All ${count} approved meetings have been deleted successfully.`);
+        
+        // Refresh the current view
+        if (isSectionVisible) {
+            console.log("Refreshing approved meets display...");
+            displayPage(approvedData, 1, false, true);
+        }
+        
+        // Update bulk delete button state
+        bulkDeleteBtn.disabled = true;
+        
+    } else if (activeSection === "Rejected Meets") {
+        // Store count for message
+        const count = rejectedData.length;
+        
+        // Clear all rejected data
+        rejectedData = [];
+        
+        // Save to localStorage
+        saveData();
+        
+        // Removed alert - using console log instead
+        console.log(`All ${count} rejected meetings have been deleted successfully.`);
+        
+        // Refresh the current view
+        if (isSectionVisible) {
+            console.log("Refreshing rejected meets display...");
+            displayPage(rejectedData, 1, false, true);
+        }
+        
+        // Update bulk delete button state
+        bulkDeleteBtn.disabled = true;
+    }
+    
+    // Refresh dashboard if it's visible
+    if (activeSection === "Dashboard") {
+        showDashboardHome();
+    }
+}
+
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    const months = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
+    const month = months[date.getMonth()];
+    const day = date.getDate();
+    const year = date.getFullYear();
+    return `${month} ${day}, ${year}`;
+}
+
+function formatTime(timeString) {
+    const [hours, minutes] = timeString.split(':');
+    const hour = parseInt(hours);
+    const minute = parseInt(minutes);
+    
+    // Handle special cases
+    if (hour === 0 && minute === 0) return "midnight";
+    if (hour === 12 && minute === 0) return "noon";
+    if (hour === 12 && minute === 0) return "noon";
+    if (hour === 0) return "12 a.m.";
+    
+    // Format as AM/PM
+    const period = hour >= 12 ? 'p.m.' : 'a.m.';
+    let displayHour = hour % 12;
+    if (displayHour === 0) displayHour = 12;
+    
+    if (minute === 0) {
+        return `${displayHour} ${period}`;
+    } else {
+        return `${displayHour}:${minute.toString().padStart(2, '0')} ${period}`;
+    }
+}
+
+function getCurrentDataForSection(section) {
+    switch(section) {
+        case "Scheduled Meets": return scheduledData;
+        case "Approved Meets": return approvedData;
+        case "Rejected Meets": return rejectedData;
+        case "Rescheduled Meets": return rescheduledData;
+        default: return [];
+    }
+}
+
+// Function to check if a URL is valid and display appropriate content
+function renderDocumentCell(documentUrl) {
+    if (!documentUrl || documentUrl === "N/A" || documentUrl === "" || documentUrl === "null") {
+        return "N/A";
+    }
+    
+    // Check if it's a valid URL or a file path
+    try {
+        let url;
+        // Check if it's already a full URL
+        if (documentUrl.startsWith('http://') || documentUrl.startsWith('https://')) {
+            url = new URL(documentUrl);
+        } else {
+            // Assume it's a relative path from Django media
+            url = new URL(documentUrl, window.location.origin);
+        }
+        
+        const fileName = url.pathname.split('/').pop() || 'Document';
+        const fileExtension = fileName.split('.').pop().toLowerCase();
+        
+        // Icon based on file type
+        let icon = 'fa-file';
+        if (['pdf'].includes(fileExtension)) icon = 'fa-file-pdf';
+        else if (['doc', 'docx'].includes(fileExtension)) icon = 'fa-file-word';
+        else if (['xls', 'xlsx'].includes(fileExtension)) icon = 'fa-file-excel';
+        else if (['ppt', 'pptx'].includes(fileExtension)) icon = 'fa-file-powerpoint';
+        else if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg'].includes(fileExtension)) icon = 'fa-file-image';
+        else if (['txt', 'csv'].includes(fileExtension)) icon = 'fa-file-text';
+        
+        return `<a href="${url}" target="_blank" class="document-link" title="View ${fileName}">
+            <i class="fa-solid ${icon}"></i> View
+        </a>`;
+    } catch (e) {
+        console.error("Error parsing document URL:", e);
+        // If not a valid URL, just show the text
+        return documentUrl;
+    }
+}
+
+// Simple pagination with only Previous, Current Page/Total Pages, and Next
+function renderSimplePagination(totalPages, currentPage) {
+    if (totalPages <= 1) return '';
+    
+    return `<div class="pagination">
+        <button class="page-btn ${currentPage === 1 ? 'disabled' : ''}" 
+                ${currentPage === 1 ? 'disabled' : 'data-page="' + (currentPage - 1) + '"'}>
+            &larr; Previous
+        </button>
+        <span class="page-info">Page ${currentPage} of ${totalPages}</span>
+        <button class="page-btn ${currentPage === totalPages ? 'disabled' : ''}" 
+                ${currentPage === totalPages ? 'disabled' : 'data-page="' + (currentPage + 1) + '"'}>
+            Next &rarr;
+        </button>
+    </div>`;
+}
+
+// Table & pagination functions
+function renderTable(data, showButtons = true, showDelete = false) {
+    if (data.length === 0) {
+        return `<div style="text-align: center; padding: 40px; color: var(--text); opacity: 0.7;">
+            <i class="fa-solid fa-inbox" style="font-size: 48px; margin-bottom: 15px;"></i>
+            <h3>No data available</h3>
+            <p>There are no ${activeSection.toLowerCase()} to display.</p>
+        </div>`;
+    }
+    
+    let table = `<div class="table-container">
+        <table>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Attendee</th>
+            <th>Category</th>
+            <th>Reason</th>
+            <th>Document</th>
+            ${showButtons ? '<th>Status</th>' : ''}
+            ${showDelete ? '<th>Actions</th>' : ''}
+        </tr>`;
+    
+    data.forEach(s => {
+        table += `<tr>
+            <td>${s.id}</td>
+            <td>${s.name}</td>
+            <td>${s.email}</td>
+            <td>${s.date}</td>
+            <td>${s.time}</td>
+            <td>${s.attendee}</td>
+            <td>${s.category}</td>
+            <td>${s.reason}</td>
+            <td>${renderDocumentCell(s.document)}</td>`;
+        
+        if (showButtons) {
+            table += `<td>
+                <button class="status-btn accept" data-id="${s.id}">Accept</button>
+                <button class="status-btn reject" data-id="${s.id}">Reject</button>
+                <button class="status-btn reschedule" data-id="${s.id}">Reschedule</button>
+            </td>`;
+        }
+        
+        if (showDelete) {
+            table += `<td>
+                <button class="delete-btn" data-id="${s.id}">
+                    <i class="fa-solid fa-trash"></i> Delete
+                </button>
+            </td>`;
+        }
+        
+        table += `</tr>`;
+    });
+    
+    table += `</table></div>`;
+    return table;
+}
+
+function displayPage(data, page, showButtons = true, showDelete = false) {
+    currentPage = page;
+    let displayData = data;
+    
+    // Handle pagination if rowsPerPage is not "All"
+    if (rowsPerPage > 0) {
+        const start = (page - 1) * rowsPerPage;
+        const end = start + rowsPerPage;
+        displayData = data.slice(start, end);
+    } else {
+        // Show all data, no pagination needed
+        content.innerHTML = renderTable(displayData, showButtons, showDelete);
+        
+        // Setup event listeners for status buttons
+        if (showButtons) {
+            setupStatusButtons();
+        }
+        
+        // Setup event listeners for delete buttons
+        if (showDelete) {
+            setupDeleteButtons();
+        }
+        
+        return;
+    }
+    
+    const totalPages = Math.ceil(data.length / rowsPerPage);
+    
+    content.innerHTML = renderTable(displayData, showButtons, showDelete) + renderSimplePagination(totalPages, currentPage);
+    
+    // Setup event listeners for status buttons (only if in sections that show buttons)
+    if (showButtons) {
+        setupStatusButtons();
+    }
+    
+    // Setup event listeners for delete buttons
+    if (showDelete) {
+        setupDeleteButtons();
+    }
+    
+    // Setup event listeners for pagination buttons
+    setupPaginationButtons(data, showButtons, showDelete);
+}
+
+function setupStatusButtons() {
+    const statusButtons = content.querySelectorAll('.status-btn');
+    statusButtons.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const visitorId = parseInt(this.dataset.id);
+            
+            if (this.classList.contains('accept')) {
+                showAcceptConfirmation(visitorId);
+            } else if (this.classList.contains('reject')) {
+                showRejectConfirmation(visitorId);
+            } else if (this.classList.contains('reschedule')) {
+                // Determine source based on current section
+                const source = activeSection === "Rescheduled Meets" ? 'rescheduled' : 'scheduled';
+                showRescheduleModal(visitorId, source);
+            }
+        });
+    });
+}
+
+function setupDeleteButtons() {
+    const deleteButtons = content.querySelectorAll('.delete-btn');
+    deleteButtons.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const visitorId = parseInt(this.dataset.id);
+            showDeleteConfirmation(visitorId);
+        });
+    });
+}
+
+function setupPaginationButtons(data, showButtons, showDelete) {
+    const pageButtons = content.querySelectorAll('.page-btn');
+    pageButtons.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            if (!this.disabled) {
+                e.preventDefault();
+                const page = parseInt(this.dataset.page);
+                displayPage(data, page, showButtons, showDelete);
+                
+                // Scroll to top of table when changing page
+                const tableContainer = content.querySelector('.table-container');
+                if (tableContainer) {
+                    tableContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+        });
+    });
+}
+
+// AJAX function to load data from Django
+function loadDataFromDjango() {
+    console.log("Loading data from Django...");
+    
+    // Make AJAX request to get data from Django
+    fetch('/api/scheduled-meets/')  // You need to create this API endpoint
+        .then(response => response.json())
+        .then(data => {
+            console.log("Data received from Django:", data);
+            
+            // Update scheduledData with data from Django
+            scheduledData = data;
+            
+            // If currently viewing Scheduled Meets, refresh the display
+            if (activeSection === "Scheduled Meets" && isSectionVisible) {
+                displayPage(scheduledData, 1, true, false);
+            }
+            
+            // Refresh dashboard if it's visible
+            if (activeSection === "Dashboard") {
+                showDashboardHome();
+            }
+        })
+        .catch(error => {
+            console.error("Error loading data from Django:", error);
+        });
+}
+
+// Function to add new data from Django (call this when you have new data)
+function addNewScheduledData(newData) {
+    // Add new data to scheduledData array
+    scheduledData.push(newData);
+    
+    // Save to localStorage
+    localStorage.setItem('smartMeetScheduledData', JSON.stringify(scheduledData));
+    
+    // If currently viewing Scheduled Meets, refresh the display
+    if (activeSection === "Scheduled Meets" && isSectionVisible) {
+        displayPage(scheduledData, 1, true, false);
+    }
+    
+    // Refresh dashboard if it's visible
+    if (activeSection === "Dashboard") {
+        showDashboardHome();
+    }
+    
+    console.log("New data added:", newData);
+}
+
+// Load data from Django on page load
+// Uncomment this line if you have an API endpoint
+// loadDataFromDjango();
+</script>
+
+</body>
+</html>  
